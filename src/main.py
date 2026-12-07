@@ -1,11 +1,14 @@
-#from restoration_graph import START, GOAL, available_actions, apply_action
-from tester import BEGIN, ACE, available_actions, apply_action
-
+#
+# main.py - runs the BFS planner on the restoration problem and the tester problem
+#
+import restoration_graph
+import tester
 from planner import bfs_search
 
 if __name__ == "__main__":
- #   plan = bfs_search(START, GOAL, available_actions, apply_action)
-    plan1 = bfs_search(BEGIN, ACE, available_actions, apply_action)
-   # print("Restoration plan:", plan)
-    print("Restoration plan:", plan1)
+    plan = bfs_search(restoration_graph.START, restoration_graph.GOAL,
+                      restoration_graph.available_actions, restoration_graph.apply_action)
+    print("Restoration plan:", plan)
 
+    study_plan = bfs_search(tester.BEGIN, tester.ACE, tester.available_actions, tester.apply_action)
+    print("Study plan:", study_plan)

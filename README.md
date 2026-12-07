@@ -15,3 +15,18 @@ Set Up
 Week 2:
 
 Testing
+
+Week 3:
+
+Constraints & Reproducibility
+
+- `src/csp.py` - generic backtracking CSP solver, no heritage vocabulary
+- `src/restoration_csp.py` - the restoration plan as a CSP (all-different, prerequisites, and a funding tranche cap on slots 1-2)
+- `src/main_csp.py` - runs the solver using `config.json` and prints the plan along with the config used
+- `tests/test_csp.py` - solution counts (5 / 1 / 0 for caps 4 / 3 / 2), the extended `is_valid_plan`, and a cross-process reproducibility test
+
+Run with:
+
+    python src/main_csp.py
+    python -m pytest
+

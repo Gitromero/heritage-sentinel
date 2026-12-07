@@ -1,3 +1,9 @@
 We didn't need to change the planner because it was made with the express intent of navigating any problem, as long as it is provided with all the necessary input variables and functions. Since we generalized everything to use the same format, it works just fine even without the original problem it was designed for. As long as a problem follows the expected format, it can be planned without modifying the planner.
 
 Lab 2: test_no_solution_returns_none showed that bfs_search already returns None instead of getting stuck, but it only gives up after exhausting every reachable state, which was something that I didn't quite expect but makes sense in hindsight. 
+
+Lab 3:
+
+Hidden trap: With VARIABLES = list(ACTIONS.keys()), main_csp.py gave the same plan every run. After switching it to list(set(ACTIONS.keys())), the plan changed between runs even though the seed was still 42. Over 8 runs I got 3 different plans. Python randomizes string hashing every time the interpreter starts, and sets iterate in hash order, so the variable order was different on each run. The solver picks variables and shuffles values in that order, so a different order means a different first solution. The seed only controls the shuffle, it doesn't control where the variable order comes from, so it couldn't protect against this. Running it in-process twice wouldn't catch it either since both calls share the same hash seed, which is why the cross-process test is needed.
+
+Old oracle: is_valid_plan was correct for the rules that existed in Lab 2, but once the tranche rule was added it kept approving plans that are now invalid, and none of the old tests failed. A test only checks the rules it knows about, so when the requirements change, passing tests can give false confidence. Oracles need to be updated alongside the problem, and it's worth adding a test with a known bad case (like the plan that breaks the funding rule) so the gap can't come back quietly.

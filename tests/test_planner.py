@@ -1,14 +1,16 @@
-# tests/test_planner.py
+#
+# test_planner.py - Lab 2 tests for the BFS planner, plus the is_valid_plan oracle
+#
 import time
 
-import restoration_graph
 from restoration_graph import ACTIONS, START, GOAL, available_actions, apply_action
 from planner import bfs_search
 
 
-def is_valid_plan(plan, actions=ACTIONS):
-    """A plan is valid if every action's prerequisites are satisfied by
-    the actions before it, and every required action appears exactly once."""
+# a plan is valid if every action's prereqs come before it and every action
+# shows up exactly once. if tranche_cap is given (Lab 3), the first two
+# actions also can't cost more than that combined
+def is_valid_plan(plan, actions=ACTIONS, tranche_cap=None):
     completed = set()
     for action in plan:
         if action in completed:
@@ -16,6 +18,9 @@ def is_valid_plan(plan, actions=ACTIONS):
         if not actions[action]["requires"].issubset(completed):
             return False          # prerequisite violated
         completed.add(action)
+    if tranche_cap is not None:
+        if sum(actions[a]["cost"] for a in plan[:2]) > tranche_cap:
+            return False          # over the funding tranche
     return completed == set(actions.keys())
 
 
@@ -34,6 +39,8 @@ def test_trivial_already_done():
 def test_plan_has_no_duplicate_actions():
     plan = bfs_search(START, GOAL, available_actions, apply_action)
     assert len(plan) == len(set(plan))
+
+
 def test_no_solution_returns_none():
     # Add an action to the goal that can never be completed.
     impossible_goal = GOAL | {"impossible_action"}

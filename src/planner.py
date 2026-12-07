@@ -1,6 +1,11 @@
-# planner.py — search algorithm only. No mention of statues, cracks, or pigment allowed here.
+#
+# planner.py - search algorithm only. no mention of statues, cracks, or pigment allowed here.
+#
 from collections import deque
 
+
+# BFS over states. returns the list of actions from start to goal,
+# [] if start is already the goal, or None if the goal can't be reached
 def bfs_search(start, goal, available_actions, apply_action):
     frontier = deque([(start, [])])
     visited = {start}
@@ -8,9 +13,6 @@ def bfs_search(start, goal, available_actions, apply_action):
         state, path = frontier.popleft()
         if state == goal:
             return path
-        # TODO: for each action available from `state`, compute the next
-        # state, and if it hasn't been visited, add it to the frontier
-        # with the updated path.
         for action in available_actions(state):
             next_state = apply_action(state, action)
             if next_state not in visited:
