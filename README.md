@@ -8,28 +8,23 @@ Heritage Sentinel is a CSC-4880 project that spans the entire semester, with the
 
 Existing Modules:
 
-Week 1: 
+Week 1:
 
 Set Up
+
+A generic BFS planner that finds a valid repair order for the restoration actions.
 
 Week 2:
 
 Testing
 
+Pytest tests for the planner, with an is_valid_plan checker and stress tests.
+
 Week 3:
 
 Constraints & Reproducibility
 
-- `src/csp.py` - generic backtracking CSP solver, no heritage vocabulary
-- `src/restoration_csp.py` - the restoration plan as a CSP (all-different, prerequisites, and a funding tranche cap on slots 1-2)
-- `src/main_csp.py` - runs the solver using `config.json` and prints the plan along with the config used
-- `tests/test_csp.py` - solution counts (5 / 1 / 0 for caps 4 / 3 / 2), the extended `is_valid_plan`, and a cross-process reproducibility test
-
-Run with:
-
-    python src/main_csp.py
-    python -m pytest
-
+Solves the repair schedule as a CSP with a funding cap and checks that runs are reproducible.
 
 Week 4:
 
