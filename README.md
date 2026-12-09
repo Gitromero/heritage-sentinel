@@ -30,3 +30,9 @@ Run with:
     python src/main_csp.py
     python -m pytest
 
+
+Week 4:
+
+Validation
+
+Checks incoming damage reports against a rule base with forward chaining and logs a proof for every rejection.

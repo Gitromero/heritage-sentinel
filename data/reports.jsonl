@@ -1,0 +1,13 @@
+{"id": "r1", "material": "stone", "damage": ["crack", "loose_base"], "severity": "major"}
+{"id": "r2", "material": "stone", "damage": ["crack", "loose_base"], "severity": "minor"}
+{"id": "r3", "material": "wood", "damage": ["rot"], "severity": "minor"}
+{"id": "r4", "material": "stone", "damage": ["rot"], "severity": "minor"}
+{"id": "r5", "material": "metal", "damage": ["corrosion"], "severity": "major"}
+{"id": "r6", "material": "textile", "damage": ["corrosion"], "severity": "minor"}
+{"id": "r7", "material": "ceramic", "damage": [], "severity": "none"}
+{"id": "r8", "material": "ceramic", "damage": ["fading"], "severity": "none"}
+{"id": "r9", "material": "stone", "damage": ["rot", "crack", "loose_base"], "severity": "minor"}
+{"id": "r10", "material": "metal", "damage": []}
+{"id": "r11", "material": "marble", "damage": ["crack"], "severity": "minor"}
+{"id": "r12", "material": "stone", "damage": ["insects"], "severity": "minor"}
+{"id": "r13", "material": "textile", "damage": ["tarnish"], "severity": "minor"}
