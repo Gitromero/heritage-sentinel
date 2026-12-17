@@ -48,3 +48,79 @@ The difficulty with implementing this rule is that it relies on the absence of i
 One potential solution is negation as failure, where the inability to derive `has_damage` is interpreted as the absence of damage. However, this would introduce additional complexity and break monotonicity, since new information could invalidate a previously derived conclusion. We would also need to finish deriving damage-related conclusions before checking for their absence.
 
 A simpler approach would be to have `to_facts` generate a `damage_none` fact whenever the damage list is empty. The main issue is that this assumes an empty list represents an actual absence of damage rather than incomplete reporting.
+
+# Lab 5
+
+**Retrospective analysis of the test reports:**
+
+Based on the distinction between logical and statistical validation, the following would be reasonable initial expectations:
+
+- **a-odd1 (stone, corrosion, minor):** Quarantine. Corrosion on stone is not explicitly prohibited but is statistically unusual.
+- **a-odd2 (ceramic, crack + fading + corrosion, major):** Quarantine. Corrosion on ceramic is unusual, as is the combination of three damage types.
+- **a-odd3 (textile, crack + loose_base, major):** Potentially accept. The report satisfies the logical requirements regarding structural damage, although the combination itself is unusual.
+- **a-bad1 (stone, rot, minor):** Reject, since it violates the rule regarding rot on inorganic materials.
+- **a-bad2 (marble):** Reject during schema validation, since marble is not a recognized material.
+
+**Analysis of the results:**
+
+The most interesting result was a-odd3, which was quarantined with a score of -9.24, making it the least probable of the three unusual reports.
+
+Although the report satisfies the logical requirements, textile represents only approximately 10% of the reference data. Furthermore, cracks are uncommon on textiles, and a loose base on textile does not occur in the reference data.
+
+Since the model combines several individual probabilities, multiple unlikely characteristics can significantly reduce the overall probability of a report. This demonstrates how a logically valid report can still be statistically unusual.
+
+**Independence:**
+
+One limitation of the model is that it assumes individual damage types are independent given the material. While this simplifies the implementation, it does not necessarily reflect how physical damage occurs.
+
+For example, a statue with a loose base may develop cracks due to additional movement and mechanical stress. By treating these events independently, the model could underestimate the probability of observing both together. Interestingly, this relationship is already somewhat represented by the structural risk rule from Lab 4.
+
+**Parameters:**
+
+The five possible materials give us four independent parameters, since their probabilities must sum to one. Each of the five damage types has a binary probability for each material, contributing another 25 parameters. Finally, the three severity levels across three damage buckets contribute six parameters.
+
+`4 + 25 + 6 = 35 parameters`
+
+With 400 reference reports, the model has a reasonable amount of data relative to its complexity. However, the distribution of these reports is also important. Textile only represents approximately 40 reports.
+
+If the reference dataset were reduced to 40 reports, we would expect around four textile reports. Many of the associated probabilities would consequently be influenced more heavily by smoothing than by actual observations.
+
+**Smoothing:**
+
+The purpose of smoothing is to prevent the model from assigning a probability of zero to combinations that were not observed in the reference data. Without smoothing, a single unobserved combination could reduce the entire probability of a report to zero, resulting in an attempt to calculate `log(0)`.
+
+From a practical perspective, the absence of a combination in historical data does not necessarily imply that it is impossible. Smoothing accounts for this uncertainty while still assigning relatively low probabilities to previously unobserved events.
+
+**Calibration:**
+
+The held-out quarantine rate was 2.15%, relatively close to the intended rate of 2%. This is likely due to the small number of parameters relative to the reference data and the fact that both datasets originated from the same generator.
+
+Increasing the complexity of the model or reducing the amount of reference data could make it more susceptible to overfitting. Collecting data from a different distribution could also affect the quarantine rate independently of overfitting.
+
+Overall, the threshold appears to generalize well to data originating from the same distribution, but this does not guarantee that it will remain appropriate under different conditions.
+
+**Drifted batch:**
+
+The main issue with batch B is not the individual reports but the frequency with which certain materials are reported. A textile with fading is entirely reasonable. However, textiles account for approximately 40% of batch B compared to 10% of the reference data.
+
+Since the record-level validator evaluates reports independently, it cannot recognize this change in the overall distribution. The batch-level chi-square test addresses this limitation by evaluating the collective characteristics of the reports.
+
+**Quarantine versus reject:**
+
+Statistically unusual information is not necessarily incorrect. In the case of a-odd3, the report could describe a legitimate but uncommon artifact.
+
+Quarantining rather than rejecting preserves this information for manual review. However, it also introduces additional work and delays potentially valid reports. Since the threshold is calibrated around the second percentile, approximately 2% of normal reports are expected to be quarantined.
+
+If preserving rare discoveries were more important than identifying potential reporting errors, I would consider reducing the threshold to the 0.5th percentile. This would reduce unnecessary reviews at the cost of allowing more potentially incorrect information into the accepted dataset.
+
+Ultimately, the appropriate threshold depends on the consequences of accepting incorrect information compared to delaying valid information.
+
+**Part E:**
+
+The additional severity check evaluates whether the distribution of severity levels within a batch is consistent with the reference data. Since there are three possible severity levels, the chi-square test has two degrees of freedom and a critical value of 13.816.
+
+Across 50 clean batches, the highest observed statistic was 12.37. After reclassifying every minor report in a clean batch as major, the statistic increased to 77.46, demonstrating that the test can identify significant changes in severity reporting.
+
+Interestingly, batch B produced a statistic of only 7.19. This makes sense given that batch B primarily modified the material distribution rather than severity.
+
+This demonstrates the benefit of evaluating multiple distributions independently, since a batch can exhibit significant changes in one characteristic while remaining consistent in another.

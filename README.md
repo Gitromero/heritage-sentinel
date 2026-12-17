@@ -31,3 +31,9 @@ Week 4:
 Validation
 
 Checks incoming damage reports against a rule base with forward chaining and logs a proof for every rejection.
+
+Week 5:
+
+Probability
+
+Quarantines unlikely reports with a small Bayesian network and flags batches that drift from the reference data.
