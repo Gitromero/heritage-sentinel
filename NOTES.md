@@ -8,19 +8,43 @@ Hidden trap: With VARIABLES = list(ACTIONS.keys()), main_csp.py gave the same pl
 
 Old oracle: is_valid_plan was correct for the rules that existed in Lab 2, but once the tranche rule was added it kept approving plans that are now invalid, and none of the old tests failed. A test only checks the rules it knows about, so when the requirements change, passing tests can give false confidence. Oracles need to be updated alongside the problem, and it's worth adding a test with a known bad case (like the plan that breaks the funding rule) so the gap can't come back quietly.
 
-Lab 4:
+# Lab 4
 
-Termination: Every pass of the while loop that sets changed = True adds at least one new symbol to known, and a symbol is never added twice because of the "conclusion not in known" check. known can only hold the starting facts plus the conclusions that appear in the clauses, which is a finite set, so the loop runs at most (number of distinct conclusions + 1) times and then stops. That's also why the a -> b, b -> a cycle test finishes instead of hanging.
+**Termination:**
 
-sorted(premises): premises is a frozenset of strings, and like in Lab 3 the iteration order of a set of strings depends on Python's hash randomization, which changes every time the interpreter starts. Without sorted() the same rejection could print its proof lines in a different order on each run, so the rejection log wouldn't be reproducible across processes.
+Every iteration in which `changed` is set to `True` introduces at least one new symbol to `known`. Since the implementation checks whether a conclusion already exists before adding it, the same conclusion cannot continuously trigger another iteration. There are also a finite number of conclusions that can be derived from the provided clauses. As a result, the maximum number of iterations is the number of distinct conclusions plus one. This explains why circular dependencies, such as `a -> b` and `b -> a`, do not result in an infinite loop.
 
-Proof ordering: Shuffling the clauses never changed known for r9, but it did change why: has_damage was credited to damage_rot, damage_crack or damage_loose_base depending on which rule happened to fire first. If someone audits a rejection log, the same report could come with a different justification depending on rule order, so the proof only shows one way the conclusion follows, not the only way, and the clause order has to stay fixed if the log needs to be reproducible.
+**sorted(premises):**
 
-Self-check: The system matched the table exactly (accepted=4 rejected=7 on the starter data, with the same rejection reasons for r2, r4, r6, r8, r9, r10 and r11), and I agreed with every verdict. The one I had to think about was r9: I expected it to show up only for rot on stone, but it is also a crack plus a loose base marked minor, and the validator correctly reports both, because it collects every invalid: conclusion instead of stopping at the first one.
+Similar to Lab 3, the order in which Python iterates through a set of strings is not necessarily consistent between executions due to hash randomization. While this does not affect the conclusions of the program, it affects how the proof is presented. Sorting the premises ensures that rejection logs remain consistent and reproducible across executions.
 
-Part E rules: I added two damage types and a rule for each:
-- invalid:insects_on_inorganic: wood-boring beetles and moths feed on organic material, so insect damage on stone, ceramic or metal can't be right (r12 triggers it, insects on wood is the near miss).
-- invalid:tarnish_on_nonmetal: tarnish is a chemical reaction on metal surfaces, so tarnish on anything else is a reporting mistake (r13 triggers it, tarnish on metal is the near miss).
-I deliberately didn't write rules about the existing damage types, like corrosion on stone or a loose base on textile. Those are unlikely rather than impossible, and Lab 5's improbable reports (a-odd1 to a-odd3) are supposed to pass this gate and be quarantined by the statistical layer instead. To write the tarnish rule I had to list every non-metal material as its own clause (nonmetal), because a Horn clause can't say "not metal".
+**Proof ordering:**
 
-Severity major with no damage: The rule would need the premise "no damage listed", which is a negation, and Horn clauses only allow positive premises. Forward chaining is also monotonic: adding facts can only add conclusions, so nothing can fire because a fact is missing. To support it I'd need negation as failure (closed-world assumption: if has_damage wasn't derived, assume it's false), or have to_facts emit an explicit damage_none fact when the list is empty. The cost is that the system loses monotonicity: a rule can be retracted when a new fact arrives, rules have to be evaluated in strata (finish deriving has_damage before checking "not has_damage"), and the guarantee that clause order doesn't matter no longer holds automatically. The damage_none workaround is cheaper, but it hides the negation in the schema layer, and it's only correct if every report lists all of its damage, so a field technician who leaves the list empty by mistake would be treated as reporting no damage.
+Changing the order of the clauses does not affect the final contents of `known`. However, it can change how a conclusion was reached. In the case of r9, `has_damage` could be derived from rot, a crack, or a loose base, depending on which applicable clause was evaluated first.
+
+From a practical perspective, the proof represents one valid explanation rather than every possible explanation. Maintaining a consistent clause order is therefore important for reproducibility.
+
+**Self-check:**
+
+The results were consistent with the provided table, with 4 accepted reports and 7 rejected reports. The rejection reasons also matched the expected results.
+
+One interesting case is r9, which demonstrates the benefit of continuing to evaluate a report after identifying an invalid condition. In addition to reporting rot on stone, the report describes a crack and a loose base with a severity of minor. Both issues are identified independently, providing a more complete explanation for the rejection.
+
+**Part E rules:**
+
+The two additional damage types are insects and tarnish, with the following associated rules:
+
+- `invalid:insects_on_inorganic`: Given that insects such as wood-boring beetles primarily damage organic materials through feeding, reporting this type of damage on stone, ceramic, or metal would be considered invalid. Report r12 demonstrates this, while insect damage on wood remains valid.
+- `invalid:tarnish_on_nonmetal`: Tarnish generally refers to a chemical change on the surface of a metal. Under this definition, reporting tarnish on a nonmetallic material would indicate incorrect categorization. Report r13 demonstrates this, while tarnish on metal remains valid.
+
+The main consideration when developing these rules is distinguishing between something that is invalid under the system's definitions and something that is simply unlikely. Corrosion on stone or a loose base on a textile would be unusual, but these reports are better handled by the statistical component introduced in Lab 5.
+
+Implementing the tarnish rule also requires explicitly identifying each nonmetallic material, since our Horn clauses do not support negated premises.
+
+**Severity major with no damage:**
+
+The difficulty with implementing this rule is that it relies on the absence of information. Positive Horn clauses can only derive conclusions from facts that are already known.
+
+One potential solution is negation as failure, where the inability to derive `has_damage` is interpreted as the absence of damage. However, this would introduce additional complexity and break monotonicity, since new information could invalidate a previously derived conclusion. We would also need to finish deriving damage-related conclusions before checking for their absence.
+
+A simpler approach would be to have `to_facts` generate a `damage_none` fact whenever the damage list is empty. The main issue is that this assumes an empty list represents an actual absence of damage rather than incomplete reporting.
